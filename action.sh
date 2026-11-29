@@ -433,7 +433,7 @@ fi
 if [[ ! -f "cloud-init.template.yml" ]]; then
 	exit_with_failure "cloud-init.template.yml not found!"
 fi
-envsubst < cloud-init.template.yml > cloud-init.yml
+envsubst '$MY_RUNNER_DIR $MY_RUNNER_TARGET $MY_GITHUB_RUNNER_REGISTRATION_TOKEN $MY_NAME $MY_LABELS $MY_RUNNER_VERSION $MY_PRE_RUNNER_SCRIPT_BASE64 $MY_INSTALL_SH_BASE64' < cloud-init.template.yml > cloud-init.yml
 
 # Generate the create-server.json file by populating the create-server.template.json template with variables.
 # This uses jq to construct a JSON object based on the template and provided arguments.
