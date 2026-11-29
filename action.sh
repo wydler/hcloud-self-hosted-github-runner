@@ -625,6 +625,15 @@ curl -sS --fail-with-body -X PUT \
 
 echo "Hetzner Cloud Server OS label set to $MY_OS_LABEL."
 
+curl -sS -L --fail-with-body -X DELETE \
+	-o "output.json" \
+	-H "Accept: application/vnd.github+json" \
+	-H "Authorization: Bearer ${MY_GITHUB_TOKEN}" \
+	-H "X-GitHub-Api-Version: 2022-11-28" \
+	"https://api.github.com/${MY_RUNNER_SCOPE}/actions/runners/${MY_GITHUB_RUNNER_ID}/labels/os%3D${MY_OS_LABEL}" \
+	|| exit_with_failure "Failed to remove temporary OS label from GitHub Actions Runner."
+echo "Temporary GitHub Actions Runner OS label removed."
+
 if [[ "$INPUT_RUNNER_START_METHOD" == "systemd-stopped" ]]; then
 	echo "Run method is 'systemd-stopped'. GitHub Actions Runner service remains stopped."
 	echo "The Hetzner Cloud Server #${MY_HETZNER_SERVER_ID} is ready for use 🚀" >> "$GITHUB_STEP_SUMMARY"
