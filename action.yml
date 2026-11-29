@@ -151,7 +151,7 @@ inputs:
     type: 'boolean'
   runner_labels:
     description: >-
-      Custom labels for runners. OS labels such as 'ubuntu-24.04' and 'os=ubuntu-24.04' are added automatically.
+      Custom labels for runners.
     required: false
     default: ''
 
