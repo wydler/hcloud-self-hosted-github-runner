@@ -565,12 +565,6 @@ if [[ "$MY_HETZNER_SERVER_STATUS" != "running" ]]; then
 	exit_with_failure "Failed to start Hetzner Cloud Server! Please check manually."
 fi
 
-if [[ "$INPUT_RUNNER_START_METHOD" == "systemd-stopped" ]]; then
-	echo "Run method is 'systemd-stopped'. Won't wait for GitHub Actions Runner registration."
-	echo "The Hetzner Cloud Server #${MY_HETZNER_SERVER_ID} is ready for use 🚀" >> "$GITHUB_STEP_SUMMARY"
-	exit 0
-fi
-
 # Wait for GitHub Actions Runner registration
 MAX_RETRIES=$MY_RUNNER_WAIT
 RETRY_COUNT=0
@@ -600,6 +594,41 @@ while [[ $RETRY_COUNT -lt $MAX_RETRIES ]]; do
 done
 if [[ ! "$MY_GITHUB_RUNNER_ID" =~ ^[0-9]+$ ]]; then
 	exit_with_failure "GitHub Actions Runner is not registered. Please check installation manually."
+fi
+
+# Copy the OS reported by the runner to the Hetzner server without exposing the Hetzner token to the VM.
+MY_OS_LABEL=$(jq -er --arg name "$MY_NAME" '
+	[.runners[] | select(.name == $name) | .labels[] | .name | select(ascii_downcase | startswith("os=")) | .[3:]]
+	| if length == 1 and (.[0] | test("^[A-Za-z0-9]([A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$"))
+	  then .[0] else error("Expected exactly one valid os= runner label") end
+' < "github-runners.json") || exit_with_failure "Failed to get a valid OS label from the GitHub Actions Runner."
+
+curl -sS --fail-with-body \
+	-o "servers.json" \
+	-H "Authorization: Bearer ${MY_HETZNER_TOKEN}" \
+	"https://api.hetzner.cloud/v1/servers/$MY_HETZNER_SERVER_ID" \
+	|| exit_with_failure "Failed to get Hetzner Cloud Server labels."
+
+MY_SERVER_LABELS=$(jq -e --arg os "$MY_OS_LABEL" '
+	if (.server.labels | type) == "object" then {labels: (.server.labels + {os: $os})}
+	else error("Server labels are missing or invalid") end
+' < "servers.json") \
+	|| exit_with_failure "Failed to prepare Hetzner Cloud Server labels."
+
+curl -sS --fail-with-body -X PUT \
+	-o "servers.json" \
+	-H "Content-Type: application/json" \
+	-H "Authorization: Bearer ${MY_HETZNER_TOKEN}" \
+	-d "$MY_SERVER_LABELS" \
+	"https://api.hetzner.cloud/v1/servers/$MY_HETZNER_SERVER_ID" \
+	|| exit_with_failure "Failed to update Hetzner Cloud Server OS label."
+
+echo "Hetzner Cloud Server OS label set to $MY_OS_LABEL."
+
+if [[ "$INPUT_RUNNER_START_METHOD" == "systemd-stopped" ]]; then
+	echo "Run method is 'systemd-stopped'. GitHub Actions Runner service remains stopped."
+	echo "The Hetzner Cloud Server #${MY_HETZNER_SERVER_ID} is ready for use 🚀" >> "$GITHUB_STEP_SUMMARY"
+	exit 0
 fi
 
 # Assign the newly registered self-hosted runner to the configured GitHub Actions runner group.
