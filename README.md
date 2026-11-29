@@ -177,9 +177,9 @@ jobs:
 | `volume`                  |   | Comma separated Volume IDs (integer) to attach and mount to the Server during creation. Volumes will be automatically mounted at `/mnt/HC_Volume_[VOLUME-ID]`. Volumes must be in the same location as the Server. More details in [Volumes section](#Volumes). | `null` |
 | `runner_scope`            |   | Select scope for this runner. `org` creates a org-wide runner, while `repo` creates a repo-only runner. | `repo` |
 | `runner_group`            |   | Select runner group for the runner. Only available for organization runner (runner_scope: 'org') | `Default` |
-| `runner_start_method` |   | Defines how the GitHub runner process is started. Supported values are `standalone`, `systemd` and `systemd-stopped`. | `standalone` |
+| `runner_start_method` |   | Defines how the GitHub runner process is started. Supported values are `standalone`, `systemd` and `systemd-stopped`. All methods wait for runner registration to set the Hetzner server OS label. | `standalone` |
 | `no_retry_on_delete_404`  |   | The action does not attempt to delete again if the API already returns a 404 Not Found. Supported values are `true` and `false`. | `false` |
-| `runner_labels`           |   | Optional labels that are assigned to the GitHub Runner. If no labels are specified, the runner is created without additional labels. |  |
+| `runner_labels`           |   | Optional custom label assigned to the GitHub Runner. An OS label is added automatically based on `/etc/os-release` (for example, `ubuntu-24.04`). The same OS value is added to the Hetzner server as `os=ubuntu-24.04` after runner registration. |  |
 
 ## Outputs
 

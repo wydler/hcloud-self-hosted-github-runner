@@ -110,7 +110,8 @@ inputs:
     default: 'Default'
   runner_start_method:
     description: >-
-      How to start the runner: 'standalone' (default run.sh script) or 'systemd'
+      How to start the runner: 'standalone', 'systemd', or 'systemd-stopped'.
+      All methods wait for runner registration to set the server OS label.
     required: false
     type: 'choice'
     options:
@@ -150,7 +151,7 @@ inputs:
     type: 'boolean'
   runner_labels:
     description: >-
-      Custom labels for runners
+      Custom labels for runners.
     required: false
     default: ''
 
